@@ -35,7 +35,7 @@ jobs:
             -d '{"category":"preference","key":"langue","value":"fr"}' http://localhost:8000/memory
           test "$(docker exec emma id -u)" != 0
   iphone:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
