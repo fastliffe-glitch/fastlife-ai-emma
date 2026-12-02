@@ -93,8 +93,19 @@ def test_nuance_not_configured(tmp_path, monkeypatch):
 
 def test_weak_token_refused(monkeypatch):
     monkeypatch.delenv("EMMA_API_TOKEN", raising=False)
+    monkeypatch.delenv("EMMA_AUTH_DISABLED", raising=False)
     with pytest.raises(RuntimeError):
         create_app("court")
+
+
+def test_prototype_mode_without_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("EMMA_AUTH_DISABLED", "true")
+    monkeypatch.delenv("EMMA_API_TOKEN", raising=False)
+    c = TestClient(create_app(db=str(tmp_path / "prototype.db")))
+    assert c.get("/memory").status_code == 200
+    item = {"category": "preference", "key": "langue", "value": "français"}
+    assert c.put("/memory", json=item).status_code == 200
+    assert c.get("/memory").json()["items"] == [item]
 
 
 def test_web_public_but_nothing_else(tmp_path):
