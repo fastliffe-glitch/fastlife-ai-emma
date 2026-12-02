@@ -1,4 +1,15 @@
-# FASTLIFE AI — Emma Edition (MVP)
+# FASTLIFE AI — EMMA EDITION
+
+Personal AI copilot for trading research, market analysis, web research, business projects, and everyday organization.
+
+## Safety principles
+
+- Capital protection comes first.
+- No fabricated market data or unsupported live signals.
+- No real trade execution by default.
+- No paid service or subscription without explicit approval.
+- Keep this project independent from other FASTLIFE repositories.
+
 
 ## Ce qui existe
 - `POST /risk` : taille de position, R:R, limite de perte journalière
