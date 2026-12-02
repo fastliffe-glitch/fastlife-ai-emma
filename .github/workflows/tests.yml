@@ -36,20 +36,21 @@ jobs:
           test "$(docker exec emma id -u)" != 0
   iphone:
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.55.0-noble
+      options: --ipc=host
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
       - run: pip install -r requirements-dev.txt playwright==1.55.0
-      - run: python -m playwright install --with-deps webkit
       - name: Parcours iPhone (WebKit)
+        shell: bash
         run: |
-          export E2E_TOKEN=$(openssl rand -hex 24) E2E_URL=http://127.0.0.1:8000
+          export E2E_TOKEN=$(python -c "import secrets;print(secrets.token_hex(24))") E2E_URL=http://127.0.0.1:8000
           EMMA_API_TOKEN=$E2E_TOKEN EMMA_DB=/tmp/e2e.db uvicorn --factory emma.api:create_app --port 8000 &
           curl -fsS --retry 15 --retry-delay 1 --retry-all-errors $E2E_URL/health
           mkdir -p shots
+          export HOME=/root
           python -m pytest e2e -v
       - uses: actions/upload-artifact@v4
         if: always()
