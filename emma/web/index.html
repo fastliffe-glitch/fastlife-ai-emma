@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FASTLIFE">
+<title>FASTLIFE AI</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><h1>FASTLIFE AI</h1><p>Aucun ordre réel. Aucun prix en direct.</p></header>
+
+<form id="login">
+  <label>Jeton d'accès<input id="token" type="password" autocomplete="current-password" required></label>
+  <label class="row"><input id="remember" type="checkbox"> Rester connecté sur cet appareil</label>
+  <button>Entrer</button>
+</form>
+
+<main id="app" hidden>
+  <section id="risk">
+    <h2>Risque</h2>
+    <form id="risk-form">
+      <label>Capital<input name="equity" inputmode="decimal" required></label>
+      <label>Risque par trade (%, 2 max)<input name="risk_pct" inputmode="decimal" required></label>
+      <label>Entrée<input name="entry" inputmode="decimal" required></label>
+      <label>Stop<input name="stop" inputmode="decimal" required></label>
+      <label>Objectif<input name="target" inputmode="decimal" required></label>
+      <label>Taille du contrat (vérifie chez ton courtier)<input name="contract_size" inputmode="decimal" required></label>
+      <label>Taux devise cotée → devise du compte<input name="quote_to_account" inputmode="decimal" required></label>
+      <label>Perte déjà subie aujourd'hui<input name="daily_loss" inputmode="decimal" value="0" required></label>
+      <button>Calculer</button>
+    </form>
+    <output id="risk-out"></output>
+  </section>
+
+  <section id="structure" hidden>
+    <h2>Structure</h2>
+    <form id="structure-form">
+      <label>Symbole<input name="symbol" value="XAUUSD" required></label>
+      <label>Unité de temps<select name="timeframe"><option>M5</option><option>M15</option><option>H1</option><option>H4</option></select></label>
+      <label>Source des données<input name="source" required></label>
+      <label>Bougies clôturées, une par ligne : date ISO avec fuseau,open,high,low,close<textarea name="csv" rows="8" required></textarea></label>
+      <button>Analyser</button>
+    </form>
+    <output id="structure-out"></output>
+  </section>
+
+  <section id="memory" hidden>
+    <h2>Mémoire</h2>
+    <form id="memory-form">
+      <label>Catégorie<select name="category"><option value="preference">préférence</option><option value="projet">projet</option><option value="regle_trading">règle de trading</option><option value="decision">décision</option><option value="objectif">objectif</option><option value="methode">méthode</option></select></label>
+      <label>Nom<input name="key" maxlength="80" required></label>
+      <label>Contenu<textarea name="value" maxlength="1000" rows="3" required></textarea></label>
+      <button>Enregistrer</button>
+    </form>
+    <output id="memory-out"></output>
+    <ul id="memory-list"></ul>
+  </section>
+
+  <section id="docs" hidden>
+    <h2>Documents</h2>
+    <label>PDF, Word, Excel, CSV ou texte (5 Mo max)<input id="file" type="file" accept=".pdf,.docx,.xlsx,.csv,.txt,.md"></label>
+    <output id="docs-out"></output>
+  </section>
+
+  <section id="journal" hidden>
+    <h2>Journal d'accès</h2>
+    <output id="journal-out"></output>
+    <button id="logout" type="button">Se déconnecter</button>
+  </section>
+
+  <nav>
+    <button type="button" data-tab="risk" aria-current="page">Risque</button>
+    <button type="button" data-tab="structure">Structure</button>
+    <button type="button" data-tab="memory">Mémoire</button>
+    <button type="button" data-tab="docs">Docs</button>
+    <button type="button" data-tab="journal">Journal</button>
+  </nav>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

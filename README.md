@@ -22,6 +22,10 @@ Personal AI copilot for trading research, market analysis, web research, busines
 
 Aucune exécution d'ordre.
 
+## Interface
+Ouvre l'adresse du serveur dans Safari, saisis ton jeton, puis Partager > « Sur l'écran d'accueil ».
+Pas de mode hors ligne, pas encore de chat.
+
 ## Lancer
     pip install -r requirements-dev.txt
     EMMA_API_TOKEN=<24+ caractères> uvicorn --factory emma.api:create_app

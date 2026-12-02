@@ -6,7 +6,7 @@ from collections import deque
 
 from .documents import MAX_BYTES
 
-PUBLIC = {"/health"}
+PUBLIC = {"/health", "/", "/app.js", "/style.css", "/manifest.webmanifest"}
 
 
 class Window:
@@ -46,7 +46,7 @@ class Guard:
         if scope["type"] != "http":
             return None
         path, method = scope["path"], scope["method"]
-        if path in PUBLIC:
+        if path == "/health" or (method == "GET" and path in PUBLIC):
             return await self.app(scope, receive, send)
 
         async def refuse(status, message, record=True):

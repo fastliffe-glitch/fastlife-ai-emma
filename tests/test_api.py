@@ -94,3 +94,16 @@ def test_weak_token_refused(monkeypatch):
     monkeypatch.delenv("EMMA_API_TOKEN", raising=False)
     with pytest.raises(RuntimeError):
         create_app("court")
+
+
+def test_web_public_but_nothing_else(tmp_path):
+    c = client(tmp_path)
+    for url in ("/", "/app.js", "/style.css", "/manifest.webmanifest"):
+        r = c.get(url)
+        assert r.status_code == 200, url
+        assert "default-src 'self'" in r.headers["content-security-policy"]
+        assert TOKEN not in r.text
+    assert c.get("/?name=../api.py").text == c.get("/").text
+    assert c.post("/").status_code == 401
+    for url in ("/api.py", "/web/app.js", "/memory"):
+        assert c.get(url).status_code == 401

@@ -27,9 +27,33 @@ jobs:
           trap 'docker logs emma' EXIT
           curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8000/health
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/memory)" = 401
+          curl -fsS http://localhost:8000/ | grep -q "FASTLIFE AI"
           curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
             -d '{"equity":10000,"risk_pct":1,"entry":2000,"stop":1995,"target":2010,"contract_size":100,"quote_to_account":1}' \
             http://localhost:8000/risk | grep -q '"lots":0.2'
           curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
             -d '{"category":"preference","key":"langue","value":"fr"}' http://localhost:8000/memory
           test "$(docker exec emma id -u)" != 0
+  iphone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt playwright==1.55.0
+      - run: python -m playwright install --with-deps webkit
+      - name: Parcours iPhone (WebKit)
+        run: |
+          export E2E_TOKEN=$(openssl rand -hex 24) E2E_URL=http://127.0.0.1:8000
+          EMMA_API_TOKEN=$E2E_TOKEN EMMA_DB=/tmp/e2e.db uvicorn --factory emma.api:create_app --port 8000 &
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors $E2E_URL/health
+          mkdir -p shots
+          python -m pytest e2e -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-iphone
+          path: shots
+          retention-days: 7

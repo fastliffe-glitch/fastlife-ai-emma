@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import documents, nuance
+from . import documents, nuance, web
 from .audit import Audit
 from .guard import Guard
 from .memory import Memory
@@ -46,6 +46,8 @@ def create_app(token=None, db=None, rate=60, auth_fail_rate=10):
     app.add_exception_handler(ValueError, lambda r, e: error(422, str(e)))
     for kind in (RuntimeError, requests.RequestException):
         app.add_exception_handler(kind, lambda r, e: error(503, "service Nuance indisponible ou non configuré"))
+
+    web.mount(app)
 
     @app.get("/health")
     def health():
