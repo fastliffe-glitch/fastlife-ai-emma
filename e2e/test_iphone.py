@@ -44,7 +44,7 @@ def test_journey(page, tmp_path):
         page.fill(f"[name={name}]", value)
     page.get_by_role("button", name="Calculer").click()
     expect(page.locator("#risk-out")).to_contain_text("Taille : 0.2 lot")
-    page.screenshot(path="shots/risque.png")
+    page.screenshot(path="shots/risque.png", caret="initial")
 
     tab(page, "Structure")
     page.fill("[name=source]", "essai")
@@ -60,7 +60,7 @@ def test_journey(page, tmp_path):
     expect(page.locator("#memory-list li")).to_contain_text("<img src=x")
     assert page.locator("#memory-list img").count() == 0
     no_horizontal_scroll(page)
-    page.screenshot(path="shots/memoire.png")
+    page.screenshot(path="shots/memoire.png", caret="initial")
     page.get_by_role("button", name="Supprimer").click()
     expect(page.locator("#memory-list li")).to_have_count(0)
 
