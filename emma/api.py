@@ -1,79 +1,94 @@
-"""API HTTP (Starlette + Pydantic). Toutes les routes sauf /health exigent EMMA_API_TOKEN."""
-import hmac
+"""API FastAPI. Toutes les routes sauf /health exigent EMMA_API_TOKEN (voir guard.py)."""
 import logging
 import os
 
 import requests
-from pydantic import BaseModel, ValidationError
-from starlette.applications import Starlette
-from starlette.responses import JSONResponse
-from starlette.routing import Route
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from . import documents, nuance
+from .audit import Audit
+from .guard import Guard
 from .memory import Memory
 from .risk import TradeInput, position_size
 from .trading import AnalysisInput, analyze
 
-log = logging.getLogger("emma.audit")
+log = logging.getLogger("emma")
 
 
-class MemoryItem(BaseModel):
+class MemoryKey(BaseModel):
     category: str
     key: str
-    value: str = ""
 
 
-def create_app(token=None, db=None):
+class MemoryItem(MemoryKey):
+    value: str
+
+
+def error(status, message):
+    return JSONResponse({"error": message}, status)
+
+
+def create_app(token=None, db=None, rate=60, auth_fail_rate=10):
     token = token or os.environ.get("EMMA_API_TOKEN", "")
     if len(token) < 24:
         raise RuntimeError("EMMA_API_TOKEN requis (24 caractères minimum)")
-    memory = Memory(db or os.environ.get("EMMA_DB", "emma.db"))
+    path = db or os.environ.get("EMMA_DB", "emma.db")
+    memory, audit = Memory(path), Audit(path)
+    app = FastAPI(title="FASTLIFE AI", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(Guard, token=token, audit=audit, rate=rate, auth_fail_rate=auth_fail_rate)
 
-    def secured(fn):
-        async def handler(request):
-            got = request.headers.get("authorization", "")
-            if not hmac.compare_digest(got.encode(), f"Bearer {token}".encode()):
-                return JSONResponse({"error": "non autorisé"}, 401)
-            try:
-                length = int(request.headers.get("content-length", 0))
-                if length > documents.MAX_BYTES:
-                    return JSONResponse({"error": "requête trop grosse"}, 413)
-                body = bytearray()
-                async for chunk in request.stream():
-                    body += chunk
-                    if len(body) > documents.MAX_BYTES:
-                        return JSONResponse({"error": "requête trop grosse"}, 413)
-                result = fn(request, bytes(body))
-            except ValidationError as e:
-                return JSONResponse({"error": [x["msg"] for x in e.errors()]}, 422)
-            except ValueError as e:
-                return JSONResponse({"error": str(e)}, 422)
-            except (RuntimeError, requests.RequestException):
-                return JSONResponse({"error": "service Nuance indisponible ou non configuré"}, 503)
-            except Exception:
-                log.exception("erreur")
-                return JSONResponse({"error": "traitement impossible"}, 400)
-            log.warning("%s %s", request.method, request.url.path)
-            return JSONResponse(result)
-        return handler
+    # Les messages ne renvoient jamais la valeur reçue.
+    app.add_exception_handler(RequestValidationError,
+                              lambda r, e: error(422, [x["msg"] for x in e.errors()]))
+    app.add_exception_handler(ValueError, lambda r, e: error(422, str(e)))
+    for kind in (RuntimeError, requests.RequestException):
+        app.add_exception_handler(kind, lambda r, e: error(503, "service Nuance indisponible ou non configuré"))
 
-    def mem(request, body):
-        if request.method == "GET":
-            return {"items": memory.all()}
-        item = MemoryItem.model_validate_json(body)
-        if request.method == "DELETE":
-            return {"deleted": memory.delete(item.category, item.key)}
+    @app.get("/health")
+    def health():
+        return {"status": "ok", "live_trading": False}
+
+    @app.post("/risk")
+    def risk(trade: TradeInput):
+        return position_size(trade)
+
+    @app.post("/analyze")
+    def analysis(data: AnalysisInput):
+        return analyze(data)
+
+    @app.get("/memory")
+    def memory_list():
+        return {"items": memory.all()}
+
+    @app.put("/memory")
+    def memory_set(item: MemoryItem):
         memory.set(item.category, item.key, item.value)
         return {"saved": True}
 
-    async def health(request):
-        return JSONResponse({"status": "ok", "live_trading": False})
+    @app.delete("/memory")
+    def memory_delete(item: MemoryKey):
+        return {"deleted": memory.delete(item.category, item.key)}
 
-    return Starlette(routes=[
-        Route("/health", health),
-        Route("/risk", secured(lambda r, b: position_size(TradeInput.model_validate_json(b))), methods=["POST"]),
-        Route("/analyze", secured(lambda r, b: analyze(AnalysisInput.model_validate_json(b))), methods=["POST"]),
-        Route("/memory", secured(mem), methods=["GET", "PUT", "DELETE"]),
-        Route("/documents/{name}", secured(lambda r, b: {"text": documents.extract(r.path_params["name"], b)}), methods=["POST"]),
-        Route("/nuance/token", secured(lambda r, b: nuance.mint_token("owner")), methods=["POST"]),
-    ])
+    @app.post("/documents/{name}")
+    async def document(name: str, request: Request):
+        data = await request.body()
+        try:
+            return {"text": documents.extract(name, data)}
+        except ValueError:
+            raise
+        except Exception:
+            log.exception("document illisible")
+            return error(400, "document illisible")
+
+    @app.get("/audit")
+    def audit_log():
+        return {"entries": audit.last()}
+
+    @app.post("/nuance/token")
+    def nuance_token():
+        return nuance.mint_token("owner")
+
+    return app

@@ -1,8 +1,7 @@
-starlette
+fastapi
 uvicorn
-pydantic>=2
+pydantic
 requests
 pypdf
 python-docx
 openpyxl
-pytest

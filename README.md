@@ -17,11 +17,13 @@ Personal AI copilot for trading research, market analysis, web research, busines
 - `GET|PUT|DELETE /memory` : mémoire consultable et supprimable
 - `POST /documents/{nom}` : extraction de texte PDF/DOCX/XLSX/CSV/TXT
 - `POST /nuance/token` : jeton de session Nuance Live
+- `GET /audit` : 100 dernières requêtes (sans contenu)
+- Limites : 60 requêtes/min avec jeton, 10 échecs d'authentification/min
 
 Aucune exécution d'ordre.
 
 ## Lancer
-    pip install -r requirements.txt
+    pip install -r requirements-dev.txt
     EMMA_API_TOKEN=<24+ caractères> uvicorn --factory emma.api:create_app
     python -m pytest -q
 

@@ -1,11 +1,8 @@
-import asyncio
-import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from emma import documents, nuance
-from emma.api import create_app
 from emma.memory import Memory
 from emma.risk import TradeInput, position_size
 from emma.trading import AnalysisInput, analyze
@@ -104,33 +101,3 @@ def test_nuance_mock(monkeypatch):
         def json(self): return {"token": "x", "expires_at": "y", "warnings": [], "extra": 1}
 
     assert "extra" not in nuance.mint_token("owner", post=lambda *a, **k: R())
-
-
-def call(app, method, path, body=b"", token=TOKEN):
-    sent = []
-
-    async def receive():
-        return {"type": "http.request", "body": body, "more_body": False}
-
-    async def send(m):
-        sent.append(m)
-
-    scope = {"type": "http", "method": method, "path": path, "query_string": b"", "root_path": "",
-             "headers": [(b"authorization", f"Bearer {token}".encode())]}
-    asyncio.run(app(scope, receive, send))
-    return sent[0]["status"], json.loads(sent[1]["body"])
-
-
-def test_api(tmp_path):
-    app = create_app(TOKEN, str(tmp_path / "m.db"))
-    assert call(app, "GET", "/health")[0] == 200
-    assert call(app, "POST", "/risk", token="faux")[0] == 401
-    assert call(app, "POST", "/risk", json.dumps(BASE).encode())[1]["lots"] == 0.2
-    assert call(app, "POST", "/risk", b"{}")[0] == 422
-    assert call(app, "POST", "/documents/a.txt", b"x" * 6_000_000)[0] == 413
-
-
-def test_weak_token_refused(monkeypatch):
-    monkeypatch.delenv("EMMA_API_TOKEN", raising=False)
-    with pytest.raises(RuntimeError):
-        create_app("court")

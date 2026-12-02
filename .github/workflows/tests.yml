@@ -5,10 +5,31 @@ permissions:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: python -m pytest -q
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+      - run: pip freeze
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t emma .
+      - name: Essai du conteneur
+        run: |
+          TOKEN=$(openssl rand -hex 24)
+          docker run -d --name emma -p 8000:8000 -e EMMA_API_TOKEN="$TOKEN" emma
+          trap 'docker logs emma' EXIT
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/memory)" = 401
+          curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -d '{"equity":10000,"risk_pct":1,"entry":2000,"stop":1995,"target":2010,"contract_size":100,"quote_to_account":1}' \
+            http://localhost:8000/risk | grep -q '"lots":0.2'
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -d '{"category":"preference","key":"langue","value":"fr"}' http://localhost:8000/memory
+          test "$(docker exec emma id -u)" != 0
