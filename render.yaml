@@ -2,9 +2,11 @@ services:
   - type: web
     name: fastlife-ai-emma
     runtime: docker
+    plan: free # sans cette ligne, Render prend une instance payante par défaut
+    region: frankfurt
+    branch: iphone-ui
+    autoDeployTrigger: checksPass
     healthCheckPath: /health
     envVars:
       - key: EMMA_API_TOKEN
         generateValue: true
-      - key: NUANCE_API_KEY
-        sync: false

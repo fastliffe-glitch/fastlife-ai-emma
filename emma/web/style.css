@@ -14,6 +14,7 @@ output{display:block;margin:16px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 output.error{color:#c8372d}
 ul{list-style:none;padding:0}li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;overflow-wrap:anywhere}
 li button{margin-top:8px}
+.warn{border:2px solid var(--accent);border-radius:10px;padding:10px;font-size:14px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 nav button{background:none;color:inherit;font-size:12px;font-weight:400}
 nav button[aria-current]{color:var(--accent);font-weight:700}

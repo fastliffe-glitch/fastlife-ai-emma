@@ -33,6 +33,20 @@ async def reply(send, status, message, extra=()):
     await send({"type": "http.response.body", "body": body})
 
 
+def hardened(send):
+    """HTTPS imposé au navigateur ; aucune réponse mise en cache par défaut."""
+    async def wrapper(message):
+        if message["type"] == "http.response.start":
+            headers = list(message["headers"])
+            if not any(k.lower() == b"cache-control" for k, _ in headers):
+                headers.append((b"cache-control", b"no-store"))
+            headers.append((b"strict-transport-security", b"max-age=31536000"))
+            message = {**message, "headers": headers}
+        await send(message)
+
+    return wrapper
+
+
 class Guard:
     def __init__(self, app, token, audit, rate=60, auth_fail_rate=10):
         self.app, self.audit = app, audit
@@ -46,6 +60,7 @@ class Guard:
         if scope["type"] != "http":
             return None
         path, method = scope["path"], scope["method"]
+        send = hardened(send)
         if path == "/health" or (method == "GET" and path in PUBLIC):
             return await self.app(scope, receive, send)
 

@@ -81,7 +81,7 @@ form("#structure-form", "#structure-out", async (f) => {
   const r = await api("/analyze", json("POST", { symbol: f.symbol, timeframe: f.timeframe, source: f.source, candles }));
   const events = r.events.map((x) => `${x.type} ${x.side} ${x.level} (${x.time})`).join("\n") || "aucun";
   const gaps = r.open_fvgs.map((x) => `${x.side} ${x.low} – ${x.high}`).join("\n") || "aucun";
-  return `Source : ${r.data.source} (non vérifiée)\nDernière bougie : ${r.data.last_candle_time}\nStructure : ${r.structure}\n\nÉvénements\n${events}\n\nLiquidité haute : ${r.liquidity.buy_side.join(", ") || "aucune"}\nLiquidité basse : ${r.liquidity.sell_side.join(", ") || "aucune"}\n\nFVG ouverts\n${gaps}\n\n${r.limits}`;
+  return `DONNÉES SAISIES PAR TOI, NON VÉRIFIÉES\nSource déclarée : ${r.data.source} (non vérifiée)\nDernière bougie : ${r.data.last_candle_time}\nStructure : ${r.structure}\n\nÉvénements\n${events}\n\nLiquidité haute : ${r.liquidity.buy_side.join(", ") || "aucune"}\nLiquidité basse : ${r.liquidity.sell_side.join(", ") || "aucune"}\n\nFVG ouverts\n${gaps}\n\n${r.limits}`;
 });
 
 async function loadMemory() {

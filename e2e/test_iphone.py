@@ -60,7 +60,8 @@ def test_journey(page, tmp_path):
     page.fill("[name=source]", "essai")
     page.fill("[name=csv]", "\n".join(f"2026-01-05T00:{i:02d}:00Z,100,101,99,100" for i in range(12)))
     page.get_by_role("button", name="Analyser").click()
-    expect(page.locator("#structure-out")).to_contain_text("non vérifiée")
+    expect(page.locator("#structure-out")).to_contain_text("NON VÉRIFIÉES")
+    expect(page.locator("#structure .warn")).to_be_visible()
     no_horizontal_scroll(page)
 
     tab(page, "Mémoire")

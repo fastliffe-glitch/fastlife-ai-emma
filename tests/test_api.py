@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -107,3 +108,17 @@ def test_web_public_but_nothing_else(tmp_path):
     assert c.post("/").status_code == 401
     for url in ("/api.py", "/web/app.js", "/memory"):
         assert c.get(url).status_code == 401
+
+
+def test_security_headers(tmp_path):
+    c = client(tmp_path)
+    for r in (c.get("/memory"), c.get("/memory", headers=AUTH), c.get("/health")):
+        assert r.headers["cache-control"] == "no-store"
+        assert "max-age" in r.headers["strict-transport-security"]
+    assert c.get("/").headers["cache-control"] == "no-cache"
+
+
+def test_render_stays_free():
+    text = (Path(__file__).parent.parent / "render.yaml").read_text(encoding="utf-8")
+    assert text.count("- type:") == 1 and "plan: free " in text
+    assert "databases:" not in text and "disk:" not in text
