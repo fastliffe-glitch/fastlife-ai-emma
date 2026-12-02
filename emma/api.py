@@ -1,4 +1,4 @@
-"""API FastAPI. Toutes les routes sauf /health exigent EMMA_API_TOKEN (voir guard.py)."""
+"""API FastAPI. Authentification désactivable explicitement pour le prototype."""
 import logging
 import os
 
@@ -33,12 +33,14 @@ def error(status, message):
 
 def create_app(token=None, db=None, rate=60, auth_fail_rate=10):
     token = token or os.environ.get("EMMA_API_TOKEN", "")
-    if len(token) < 24:
+    auth_disabled = os.environ.get("EMMA_AUTH_DISABLED", "").lower() in {"1", "true", "yes"}
+    if not auth_disabled and len(token) < 24:
         raise RuntimeError("EMMA_API_TOKEN requis (24 caractères minimum)")
     path = db or os.environ.get("EMMA_DB", "emma.db")
     memory, audit = Memory(path), Audit(path)
     app = FastAPI(title="FASTLIFE AI", docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(Guard, token=token, audit=audit, rate=rate, auth_fail_rate=auth_fail_rate)
+    if not auth_disabled:
+        app.add_middleware(Guard, token=token, audit=audit, rate=rate, auth_fail_rate=auth_fail_rate)
 
     # Les messages ne renvoient jamais la valeur reçue.
     app.add_exception_handler(RequestValidationError,
