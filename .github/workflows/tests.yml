@@ -13,7 +13,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -v
-      - run: pip freeze
+      - run: pip check
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
