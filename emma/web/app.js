@@ -1,11 +1,6 @@
 "use strict";
 // Aucun innerHTML : tout contenu reçu est affiché comme texte.
 const $ = (s) => document.querySelector(s);
-const store = {
-  get() { try { return localStorage.getItem("token") || ""; } catch { return ""; } },
-  set(v) { try { v ? localStorage.setItem("token", v) : localStorage.removeItem("token"); } catch {} },
-};
-let token = store.get();
 
 function show(id, text, isError = false) {
   const out = $(id);
@@ -13,47 +8,20 @@ function show(id, text, isError = false) {
   out.classList.toggle("error", isError);
 }
 
-function logout(message) {
-  token = "";
-  store.set("");
-  location.hash = "";
-  // Recharge pour effacer toutes les données affichées.
-  if (message) { try { sessionStorage.setItem("message", message); } catch {} }
-  location.reload();
-}
-
 async function api(path, options = {}) {
   let response;
   try {
-    response = await fetch(path, { ...options, headers: { Authorization: "Bearer " + token, ...options.headers } });
+    response = await fetch(path, options);
   } catch {
     throw new Error("Serveur injoignable.");
   }
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401) { logout("Jeton refusé."); }
   if (!response.ok) throw new Error([].concat(data.error || "Erreur " + response.status).join("\n"));
   return data;
 }
 
 const json = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const number = (v) => Number(String(v).replace(/\s/g, "").replace(",", "."));
-
-function enter() { $("#login").hidden = true; $("#app").hidden = false; }
-
-$("#login").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  token = $("#token").value.trim();
-  const response = await fetch("/memory", { headers: { Authorization: "Bearer " + token } }).catch(() => null);
-  if (!response || !response.ok) {
-    $("#token").setCustomValidity(response && response.status === 429 ? "Trop d'essais, attends une minute." : "Jeton refusé ou serveur injoignable.");
-    $("#token").reportValidity();
-    return;
-  }
-  if ($("#remember").checked) store.set(token);
-  $("#token").value = "";
-  enter();
-});
-$("#token").addEventListener("input", (e) => e.target.setCustomValidity(""));
 
 function form(id, out, handler) {
   $(id).addEventListener("submit", async (e) => {
@@ -140,9 +108,3 @@ for (const button of document.querySelectorAll("nav button")) {
   });
 }
 
-$("#logout").addEventListener("click", () => logout());
-try {
-  const message = sessionStorage.getItem("message");
-  if (message) { sessionStorage.removeItem("message"); alert(message); }
-} catch {}
-if (token) enter();
