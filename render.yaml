@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: fastlife-ai-emma
+    runtime: docker
+    healthCheckPath: /health
+    envVars:
+      - key: EMMA_API_TOKEN
+        generateValue: true
+      - key: NUANCE_API_KEY
+        sync: false

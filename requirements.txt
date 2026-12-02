@@ -1,0 +1,8 @@
+starlette
+uvicorn
+pydantic>=2
+requests
+pypdf
+python-docx
+openpyxl
+pytest

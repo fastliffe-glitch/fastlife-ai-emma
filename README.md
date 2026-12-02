@@ -1,0 +1,17 @@
+# FASTLIFE AI — Emma Edition (MVP)
+
+## Ce qui existe
+- `POST /risk` : taille de position, R:R, limite de perte journalière
+- `POST /analyze` : BOS/CHoCH, sweeps, liquidité, FVG ouverts, sur TES bougies clôturées
+- `GET|PUT|DELETE /memory` : mémoire consultable et supprimable
+- `POST /documents/{nom}` : extraction de texte PDF/DOCX/XLSX/CSV/TXT
+- `POST /nuance/token` : jeton de session Nuance Live
+
+Aucune exécution d'ordre.
+
+## Lancer
+    pip install -r requirements.txt
+    EMMA_API_TOKEN=<24+ caractères> uvicorn --factory emma.api:create_app
+    python -m pytest -q
+
+Authentification : en-tête `Authorization: Bearer <EMMA_API_TOKEN>`.
