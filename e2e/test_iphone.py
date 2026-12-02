@@ -31,6 +31,16 @@ def no_horizontal_scroll(page):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
+def shoot(page, path):
+    # Playwright injecte une feuille de style pendant la capture, que la CSP refuse.
+    # On exige zéro erreur avant, et on n'écarte que les refus de style survenus pendant.
+    assert page.errors == []
+    page.screenshot(path=path)
+    page.wait_for_timeout(300)
+    page.errors[:] = [e for e in page.errors if "Refused to apply a stylesheet" not in e]
+    assert page.errors == []
+
+
 def test_journey(page, tmp_path):
     page.goto(URL)
     expect(page.locator("#app")).to_be_hidden()
@@ -44,7 +54,7 @@ def test_journey(page, tmp_path):
         page.fill(f"[name={name}]", value)
     page.get_by_role("button", name="Calculer").click()
     expect(page.locator("#risk-out")).to_contain_text("Taille : 0.2 lot")
-    page.screenshot(path="shots/risque.png", caret="initial")
+    shoot(page, "shots/risque.png")
 
     tab(page, "Structure")
     page.fill("[name=source]", "essai")
@@ -60,7 +70,7 @@ def test_journey(page, tmp_path):
     expect(page.locator("#memory-list li")).to_contain_text("<img src=x")
     assert page.locator("#memory-list img").count() == 0
     no_horizontal_scroll(page)
-    page.screenshot(path="shots/memoire.png", caret="initial")
+    shoot(page, "shots/memoire.png")
     page.get_by_role("button", name="Supprimer").click()
     expect(page.locator("#memory-list li")).to_have_count(0)
 
